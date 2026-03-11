@@ -1,7 +1,7 @@
 from typing import Literal
 import polars as pl
 
-from quantpy_feature.backtest import calc_rolling_value
+from quantpy_feature.calculations import calc_rolling_value
 
 
 def add_eps(df: pl.DataFrame | pl.LazyFrame, col_name: str) -> pl.DataFrame | pl.LazyFrame:

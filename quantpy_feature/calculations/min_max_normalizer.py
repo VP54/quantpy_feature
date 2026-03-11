@@ -1,6 +1,6 @@
 import polars as pl
 
-from quantpy_feature.backtest import calc_rolling_value
+from quantpy_feature.calculations import calc_rolling_value
 
 
 def min_max_scaler(
