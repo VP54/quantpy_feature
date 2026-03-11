@@ -23,8 +23,3 @@ class Frequency(BaseModel):
         if value in mapping:
             return Frequency(value=value)
         raise ValueError(f"Invalid frequency: {value}")
-
-    @property
-    def value(self) -> int:
-        # You can also add a getter for the value attribute
-        pass
