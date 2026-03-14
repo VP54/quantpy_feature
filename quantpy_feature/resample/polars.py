@@ -3,6 +3,9 @@ import polars as pl
 from quantpy_feature.decorators.change_to_lazy import cast_to_lazy
 
 
+RESAMPLE_TYPES: list[str] = ['custom']
+
+
 class PolarsResampler:
     """Resample OHLCV data
     Usage:
@@ -12,7 +15,7 @@ class PolarsResampler:
         df = r.resample(df, mins=30)
         print(df.collect())
     """
-    def __init__(self, resample_type: Literal['custom']):
+    def __init__(self, resample_type: Literal["custom"]):
         """Init method.
         
         Args:
@@ -28,6 +31,9 @@ class PolarsResampler:
             pl.col("close").last(),
             pl.col("volume").sum(),
         ]
+
+        if resample_type not in RESAMPLE_TYPES:
+            raise ValueError(f"INVALID resample_type input: {resample_type}. Should be from: {RESAMPLE_TYPES}")
 
     def _resample_custom_interval(
             self,
