@@ -1,5 +1,5 @@
 import polars as pl
-from decorators.change_to_lazy import cast_to_lazy
+from quantpy_feature.decorators.change_to_lazy import cast_to_lazy
 from quantpy_feature.calculations.rank import rank_on_col_lazy
 from quantpy_feature.calculations.shift_col import shift_columns_lazy
 

@@ -1,7 +1,7 @@
 import polars as pl
 from sklearn.preprocessing import KBinsDiscretizer
-from decorators.change_to_eager import cast_to_eager
-from decorators.change_to_lazy import cast_to_lazy
+from quantpy_feature.decorators.change_to_eager import cast_to_eager
+from quantpy_feature.decorators.change_to_lazy import cast_to_lazy
 
 
 @cast_to_eager

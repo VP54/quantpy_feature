@@ -36,7 +36,7 @@ class PolarsResampler:
             mins: int=15,
             **params
     ) -> pl.DataFrame:
-        datetime_col = params.get("datetime_col", "datetime")
+        datetime_col = params.get("datetime_col", "timestamp")  # params.get("datetime_col", "datetime")
         mins = int(mins)
         agg_resample = self.agg_resample.copy()
         if should_include_returns: agg_resample.append(pl.col("returns").sum())
@@ -69,7 +69,8 @@ class PolarsResampler:
         funcs = {
             "custom": self._resample_custom_interval
         }
-        df = df.sort(by=['datetime'])
+        sort_by = params.get("sort_by", "timestamp")
+        df = df.sort(by=[sort_by])
         resample_func = funcs.get(self.resample_type)
         return resample_func(df, **params)
 

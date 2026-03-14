@@ -1,0 +1,42 @@
+/quantpy_feature
+                    /features
+                    /filters
+                    /resample
+                    /utils
+                    /realtime
+                                - utils.py
+                                    # concat current/past
+                                - parse_realtime.py
+
+
+
+
+
+def parse_current_layer(func):
+    def wrapper(*args, **kwargs):
+        sig.bind  # -> get all params also current_layer
+        current_layer = kwargs.get("current_layer", None)
+        df = kwargs.get("df")
+        if current_layer:
+            df = do_parsing():
+            kwargs.get("df") = df        
+        
+        result = func(*args, **kwargs)
+        return wrapper
+
+    return parse_current_layer
+
+
+
+
+@parse_current_layer
+def calc_pnl(
+    df: pl.DataFrame,
+    window: int,
+    column: str,
+    over_col: str,
+    output_col_name: str,
+    current_layer: dict[str] = None,  # must be able to create into pl.DataFrame
+):
+    // implementation
+    ...
