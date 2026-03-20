@@ -1,7 +1,7 @@
-from .calc_quantiles import calc_quantiles_per_group_lazy, calc_quantiles_lazy
-from .calc_rolling_returns import calc_past_rolling_rets_lazy
-from .calc_rolling_value import calc_rolling_value
-from .calc_volume_usd import calc_volume_in_usd
+from .quantiles import calc_quantiles_per_group_lazy, calc_quantiles_lazy
+from .rolling_returns import calc_past_rolling_rets_lazy
+from .rolling_value import calc_rolling_value
+from .volume_usd import calc_volume_in_usd
 from .convert_exp_returns_to_short import from_exp_to_short
 from .exp_transform import exp_transform_lazy
 from .log_transform import log_transform
@@ -12,6 +12,7 @@ from .rank import rank_on_col_lazy
 from .scale_mkt_cap import calc_mkt_cap
 from .shift_col import shift_columns_lazy
 from .z_score_normalizer import z_score_scaler
+from .volatility import calc_volatility
 
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "calc_mkt_cap",
     "shift_columns_lazy",
     "z_score_scaler",
+    "calc_volatility"
 ]
