@@ -10,6 +10,8 @@ def calc_volatility(
     col_name: str,
     method: Literal["rolling", "immediate"],
     window: int = 20,
+    annualize_num: int=None,
+    
 ) -> pl.LazyFrame:
     """calculate volatility from returns / log_returns.
     
@@ -19,6 +21,7 @@ def calc_volatility(
         col_name: str - column name to calculate vol from. (returns/log returns)
         method: Literal['rolling', 'immediate'] - method to calculate volatility from immediate/rolling values.
         window: int - window length
+        annualize_num: int=None - calc annualized volatility (365 days * num intervals)
     """
     match method:
         case "rolling":
@@ -30,7 +33,10 @@ def calc_volatility(
                 over_col="ticker",
                 output_col="rolling_volatility",
             )
+
+            df = df.with_columns(pl.col("rolling_volatility") * annualize_num)
         case "immediate":
             df = df.with_columns(volatility=pl.col("returns").std())
+            df = df.with_columns(pl.col("volatility") * annualize_num)
 
     return df
