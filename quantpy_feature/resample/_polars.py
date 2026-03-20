@@ -15,7 +15,7 @@ class PolarsResampler:
         df = r.resample(df, mins=30)
         print(df.collect())
     """
-    def __init__(self, resample_type: Literal["custom"]):
+    def __init__(self, resample_type: Literal["custom"], custom_agg_columns: list[pl.Expr]=None):
         """Init method.
         
         Args:
@@ -23,7 +23,7 @@ class PolarsResampler:
             resample_type: str
         """
         self.resample_type = resample_type
-        self.agg_resample = [
+        base_resample_columns = [
             pl.col("date").first(),
             pl.col("open").first(),
             pl.col("high").max(),
@@ -31,6 +31,8 @@ class PolarsResampler:
             pl.col("close").last(),
             pl.col("volume").sum(),
         ]
+
+        self.agg_resample = base_resample_columns + custom_agg_columns if custom_agg_columns else base_resample_columns
 
         if resample_type not in RESAMPLE_TYPES:
             raise ValueError(f"INVALID resample_type input: {resample_type}. Should be from: {RESAMPLE_TYPES}")
@@ -83,8 +85,8 @@ class PolarsResampler:
 
 if __name__ == "__main__":
     # Example usage:
-
-    df = pl.scan_parquet("../data/data/gold/BTC_binance.parquet")
-    r = PolarsResampler("custom")
+    import polars as pl
+    df = pl.read_parquet("./quantpy_feature/data/ohlcv_backtest.parquet")
+    r = PolarsResampler("custom", custom_agg_columns=[pl.col("rank_returns").first()])
     df = r.resample(df, mins=30)
     print(df.collect())

@@ -1,4 +1,4 @@
-from .polars import PolarsResampler
+from ._polars import PolarsResampler
 
 
 __all__ = [
