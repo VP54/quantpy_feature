@@ -1,0 +1,16 @@
+{
+  "changelists": [
+    {
+      "name": "Default",
+      "files": [
+        ".python-version",
+        ".vscode/changelists.json",
+        "uv.lock",
+        ".vscode/settings.json",
+        "test.ipynb",
+        ".github/copilot-instructions.md"
+      ]
+    }
+  ],
+  "active": "Default"
+}

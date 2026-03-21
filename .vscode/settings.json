@@ -1,0 +1,3 @@
+{
+    "python.envFile": "${workspaceFolder}/.env"  // there has to be this: PYTHONPATH=${workspaceFolder} in .env to enable notebooks to import such as in pychamr
+}
