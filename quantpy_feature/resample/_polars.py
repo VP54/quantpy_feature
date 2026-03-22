@@ -1,6 +1,6 @@
 from typing import Literal
 import polars as pl
-from quantpy_feature.decorators.change_to_lazy import cast_to_lazy
+from quantpy_feature.decorators import cast_to_lazy
 
 
 RESAMPLE_TYPES: list[str] = ['custom']
