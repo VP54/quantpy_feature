@@ -1,7 +1,6 @@
 import polars as pl
-from quantpy_feature.decorators.change_to_lazy import cast_to_lazy
+from quantpy_feature.decorators import cast_to_lazy
 from quantpy_feature.models.dataclasses import Frequency
-
 
 
 @cast_to_lazy
@@ -41,6 +40,34 @@ def calc_past_rolling_rets_day_aware_lazy(
     return df
 
 
+def expr_simple(intervals, close_col, over_col):
+    lst = []
+    for interval in intervals:
+        if interval > 0:
+            expr = pl.col(close_col).pct_change(interval).over(over_col).alias(f"returns_{interval}")
+        elif interval < 0:
+            denominator = pl.col(close_col).shift(interval).over(over_col) - 1
+            expr = (pl.col(close_col) / denominator).alias(f"returns_{interval}")
+        else:
+            continue
+        lst.append(expr)
+    return lst
+
+
+def expr_log(intervals, close_col, over_col):
+    lst = []
+    for interval in intervals:
+        print(interval)
+        if interval > 0:
+            expr = pl.col(close_col).log().diff(interval).over(over_col).alias(f"log_returns_{interval}")
+        elif interval < 0:
+            shift_expr = pl.col(close_col).log().shift(interval).over(over_col)
+            expr = (shift_expr - pl.col(close_col).log()).alias(f"returns_{interval}")
+        else:
+            continue
+        lst.append(expr)
+    return lst
+
 @cast_to_lazy
 def calc_past_rolling_rets_lazy(
         df: pl.LazyFrame | pl.DataFrame,
@@ -56,21 +83,13 @@ def calc_past_rolling_rets_lazy(
         df: pl.LazyFrame | pl.DataFrame
         data_freq: str
         intervals: List[int] | int
-        ret_col: str
-        day_chunk: int = 1
-            day_chunk is how many times should the day chunked into. To regulate for non-daily returns.
+        over_col: str
     """
     intervals = intervals if isinstance(intervals, list) else [intervals]
 
-    exprs = [
-        pl.col(close_col).pct_change(interval).over(over_col).alias(f"returns_{interval}")
-        for interval in intervals
-    ]
-    exprs_log = [
-        pl.col(close_col).log().diff(interval).over(over_col).alias(f"log_returns_{interval}")
-        for interval in intervals
-    ]
+    exprs_simple = expr_simple(intervals=intervals, close_col=close_col, over_col=over_col)
+    exprs_log = expr_log(intervals=intervals, close_col=close_col, over_col=over_col)
 
-    _exprs = exprs_log if should_log_transform else exprs
+    _exprs = exprs_log if should_log_transform else exprs_simple
     df = df.with_columns(_exprs)
     return df
