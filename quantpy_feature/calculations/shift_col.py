@@ -1,9 +1,8 @@
 import polars as pl
-from quantpy_feature.decorators import cast_to_lazy, sort_by
+from quantpy_feature.decorators import cast_to_lazy
 
 
 @cast_to_lazy
-@sort_by(descending=False, by="timestamp")
 def shift_columns_lazy(
     df: pl.DataFrame | pl.LazyFrame,
     cols: list[str] | str,
