@@ -11,7 +11,7 @@ def cast_to_lazy(func):
         if "df" in bound.arguments:
             df = bound.arguments["df"]
             if isinstance(df, pl.DataFrame):
-                bound.arguments["df"] = df.lazy()
+                bound.arguments["df"] = df.lazy().sort(['timestamp'])
 
         return func(*bound.args, **bound.kwargs)
     return wrapper
