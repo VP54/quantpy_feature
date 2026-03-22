@@ -1,7 +1,6 @@
 import datetime
 import polars as pl
-from quantpy_feature.decorators.change_to_lazy import cast_to_lazy
-from quantpy_feature.decorators.time_fn import time_operation_duration_in_seconds
+from quantpy_feature.decorators import cast_to_lazy, time_operation_duration_in_seconds
 from quantpy_feature.realtime.parse_realtime_prices import parse_ccxt_prices
 
 
