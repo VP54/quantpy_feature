@@ -14,6 +14,7 @@ from .shift_col import shift_columns_lazy
 from .z_score_normalizer import z_score_scaler
 from .volatility import calc_volatility
 from .vwap import calc_vwap, calc_rolling_vwap
+from .clip import clip_pandas, clip_polars
 
 
 __all__ = [
@@ -34,5 +35,7 @@ __all__ = [
     "z_score_scaler",
     "calc_volatility",
     "calc_vwap",
-    "calc_rolling_vwap"
+    "calc_rolling_vwap",
+    "clip_polars",
+    "clip_pandas"
 ]
