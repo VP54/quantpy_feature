@@ -4,7 +4,7 @@ from quantpy_feature.decorators import cast_to_lazy
 
 
 def get_expr(
-    transformation: Literal["max", "min", "mean", "std"],
+    transformation: Literal["max", "min", "mean", "std", "sum"],
     col_name: str,
     window: int,
     over_col: str,
