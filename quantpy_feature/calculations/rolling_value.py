@@ -15,6 +15,7 @@ def get_expr(
         "min": pl.col(col_name).rolling_min(window),
         "mean": pl.col(col_name).rolling_mean(window),
         "std": pl.col(col_name).rolling_std(window),
+        "sum": pl.col(col_name).rolling_sum(window),
     }
     _alias = output_col if output_col else f"rolling_{transformation}_{window}"
     transformation = __TRANSFORMATIONS.get(transformation).over(over_col).alias(_alias)
