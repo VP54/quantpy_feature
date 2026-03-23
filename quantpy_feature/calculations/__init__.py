@@ -13,6 +13,7 @@ from .scale_mkt_cap import calc_mkt_cap
 from .shift_col import shift_columns_lazy
 from .z_score_normalizer import z_score_scaler
 from .volatility import calc_volatility
+from .vwap import calc_vwap, calc_rolling_vwap
 
 
 __all__ = [
@@ -31,5 +32,7 @@ __all__ = [
     "calc_mkt_cap",
     "shift_columns_lazy",
     "z_score_scaler",
-    "calc_volatility"
+    "calc_volatility",
+    "calc_vwap",
+    "calc_rolling_vwap"
 ]
