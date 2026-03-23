@@ -27,7 +27,7 @@ def calc_rolling_value(
         df: pl.DataFrame | pl.LazyFrame,
         col_name: str,
         window: int | list[int],
-        transformation: Literal["max", "min", "mean", "std"],
+        transformation: Literal["max", "min", "mean", "std", "sum"],
         over_col: str = "ticker",
         output_col: str = None
 ) -> pl.LazyFrame:
