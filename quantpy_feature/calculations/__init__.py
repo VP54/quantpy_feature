@@ -15,6 +15,7 @@ from .z_score_normalizer import z_score_scaler
 from .volatility import calc_volatility
 from .vwap import calc_vwap, calc_rolling_vwap
 from .clip import clip_pandas, clip_polars
+from .t_test import calc_crit_t_test_value, calc_rolling_t_test_values
 
 
 __all__ = [
@@ -37,5 +38,8 @@ __all__ = [
     "calc_vwap",
     "calc_rolling_vwap",
     "clip_polars",
-    "clip_pandas"
+    "clip_pandas",
+    "calc_crit_t_test_value",
+    "calc_rolling_t_test_values"
+
 ]
