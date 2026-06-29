@@ -56,6 +56,7 @@ class PolarsResampler:
 
     
     def _groupby_resample(self, df: pl.DataFrame, mins: int, **params) -> pl.DataFrame | pl.LazyFrame:
+        """Resample data."""
         should_overwrite_datetime_odd = params.get("OVERWRITE_DATETIME_GROUPBY", False)
         datetime_col = params.get("datetime_col", "timestamp")
         agg_resample = self.agg_resample.copy()
@@ -124,6 +125,12 @@ class PolarsResampler:
             df: pl.DataFrame - ohlcv data
             **params - params such as: 
                                         mins: int - interval to resample
+                                        sort_by - timestamp
+                                        datetime_col - set the datetime col
+                                        OVERWRITE_DATETIME_GROUPBY - True/False -> Use this only if you need always the latest 
+                                                                    interval to be full (full 10 bars for example 10h of 1h data.
+                                                                    This way every decision has fresh data.)
+                                        should_include_returns - True calculate returns
 
         Returns:
         -------
