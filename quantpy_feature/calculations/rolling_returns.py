@@ -40,19 +40,19 @@ def calc_past_rolling_rets_day_aware_lazy(
     return df
 
 
-def expr_simple(intervals, close_col, over_col):
+def expr_simple(intervals, close_col, over_col, output_col):
     lst = []
     for interval in intervals:
+        output_col = output_col or f"returns_{interval}"
         if interval > 0:
-            expr = pl.col(close_col).pct_change(interval).over(over_col).alias(f"returns_{interval}")
+            expr = pl.col(close_col).pct_change(interval).over(over_col).alias(output_col)
         elif interval < 0:
             denominator = pl.col(close_col).shift(interval).over(over_col) - 1
-            expr = (pl.col(close_col) / denominator).alias(f"returns_{interval}")
+            expr = (pl.col(close_col) / denominator).alias(output_col)
         else:
             continue
         lst.append(expr)
     return lst
-
 
 def expr_log(intervals, close_col, over_col):
     lst = []
@@ -74,7 +74,8 @@ def calc_past_rolling_rets_lazy(
         intervals: list[int] | int,
         close_col: str = "close",
         should_log_transform: bool = True,
-        over_col="ticker"
+        over_col="ticker",
+        output_col: str = None
 ) -> pl.LazyFrame:
     """Momentum factor as past returns.
 
@@ -84,10 +85,11 @@ def calc_past_rolling_rets_lazy(
         data_freq: str
         intervals: List[int] | int
         over_col: str
+        output_col (str) - name of the col
     """
     intervals = intervals if isinstance(intervals, list) else [intervals]
 
-    exprs_simple = expr_simple(intervals=intervals, close_col=close_col, over_col=over_col)
+    exprs_simple = expr_simple(intervals=intervals, close_col=close_col, over_col=over_col, output_col=output_col)
     exprs_log = expr_log(intervals=intervals, close_col=close_col, over_col=over_col)
 
     _exprs = exprs_log if should_log_transform else exprs_simple
