@@ -19,6 +19,8 @@ class Logger(logging.LoggerAdapter):
         self.purpose = os.getenv("PURPOSE", "Unknown purpose")
         self.environment = os.getenv("ENVIRONMENT", "Unknown environment")
         self.should_output = os.getenv("SHOULD_OUTPUT", True)
+        self.strategy_name = os.getenv("_STRATEGY", None)
+        self.timeframe = os.getenv("_STRATEGY_TIMEFRAME", None)
 
     @classmethod
     def __new__(cls, *args, **kwargs):
@@ -75,7 +77,10 @@ class Logger(logging.LoggerAdapter):
     def _add_formatter(self, formater_type: Literal["basic"]) -> logging.Formatter:
         instance = self._get_instance()
         if formater_type == "basic":
-            return logging.Formatter(f"%(asctime)s - %(name)s - %(levelname)s - {instance} - %(message)s")
+            if self.strategy_name is not None:
+                return logging.Formatter(f"%(asctime)s - %(name)s - %(levelname)s - {self.strategy_name} - {self.timeframe} - {instance} - %(message)s")
+            else:
+                return logging.Formatter(f"%(asctime)s - %(name)s - %(levelname)s - {instance} - %(message)s")
 
     def _add_handler(
         self,
