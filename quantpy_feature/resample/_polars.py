@@ -28,7 +28,7 @@ class PolarsResampler:
             "high": pl.col("high").max(),
             "low": pl.col("low").min(),
             "volume": pl.col("volume").sum(),
-            "volume_usd": pl.col("volume").sum(),
+            "volume_usd": pl.col("volume_usd").sum(),
         }
 
         lst = [BASE_TRANSFORMATIONS[i] for i in custom_agg_list if custom_agg_list]
