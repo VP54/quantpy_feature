@@ -57,7 +57,6 @@ def expr_simple(intervals, close_col, over_col, output_col):
 def expr_log(intervals, close_col, over_col):
     lst = []
     for interval in intervals:
-        print(interval)
         if interval > 0:
             expr = pl.col(close_col).log().diff(interval).over(over_col).alias(f"log_returns_{interval}")
         elif interval < 0:
