@@ -54,10 +54,10 @@ analytical_result_unflagged = (
 
 
 COLUMNS_TO_ROUND = ["open", "high", "low", "close", "volume", "returns"]
-
+CUSTOM_AGG = [pl.col("open").first(), pl.col("low").min(), pl.col("volume").sum()]
 
 def test_resample_happy(df, analytical_result, **params):
-    resampler = PolarsResampler("custom")
+    resampler = PolarsResampler("custom", custom_agg_columns=CUSTOM_AGG)
     output_df = resampler.resample(df=df, mins=120, sort_by="datetime", datetime_col="datetime", **params).collect()
 
     analytical_result = analytical_result.select(output_df.columns)
@@ -72,6 +72,6 @@ def test_resample_happy(df, analytical_result, **params):
     print("succeeded")
 
 
-test_resample_happy(df=df, analytical_result=analytical_result)
-test_resample_happy(df=df_odd, analytical_result=analytical_result_unflagged)
-test_resample_happy(df=df_odd, analytical_result=analytical_result_flagged, OVERWRITE_DATETIME_GROUPBY=True)
+test_resample_happy(df=df, analytical_result=analytical_result, LOG_OUTPUT=True)
+test_resample_happy(df=df_odd, analytical_result=analytical_result_unflagged, LOG_OUTPUT=True)
+test_resample_happy(df=df_odd, analytical_result=analytical_result_flagged, OVERWRITE_DATETIME_GROUPBY=True, LOG_OUTPUT=True)
