@@ -58,7 +58,7 @@ class PolarsResampler:
     def _groupby_resample(self, df: pl.DataFrame, mins: int, **params) -> pl.DataFrame | pl.LazyFrame:
         """Resample data."""
         should_overwrite_datetime_odd = params.get("OVERWRITE_DATETIME_GROUPBY", False)
-        datetime_col = params.get("datetime_col", "timestamp")
+        datetime_col = params.get("datetime_col", "datetime")
         agg_resample = self.agg_resample.copy()
         _group = "ticker"
         start = "datapoint"
@@ -139,7 +139,7 @@ class PolarsResampler:
         funcs = {
             "custom": self._resample_custom_interval
         }
-        sort_by = params.get("sort_by", "timestamp")
+        sort_by = params.get("sort_by", "datetime")
         
         df = df.sort(by=[sort_by])
         resample_func = funcs.get(self.resample_type)
