@@ -62,41 +62,65 @@ class PolarsResampler:
 
         return df
     
-    def _log_group_output(self, groups):
-        for i in groups:
+    def _log_groups(self, groups) -> None:
+        lst = [i for i in groups]
+        for i in lst[-3:]:
             self.logger.info(f"Resample group: {i}")
 
     
     def _groupby_resample(self, df: pl.DataFrame, mins: int, **params) -> pl.DataFrame | pl.LazyFrame:
         """Resample data."""
         should_overwrite_datetime_odd = params.get("OVERWRITE_DATETIME_GROUPBY", False)
-        should_ffil_groups = params.get("FFILL_LATEST_GROUP", False)
-        datetime_col = params.get("datetime_col", "timestamp")
+        datetime_col = params.get("datetime_col", "datetime")
+        should_ffill_groups = params.get("FFILL_LATEST_GROUP", False)
         log_output = params.get("LOG_OUTPUT", False)
         agg_resample = self.agg_resample.copy()
         _group = "ticker"
         start = "datapoint"
         df = df.sort(datetime_col, descending=False)
         if self._is_odd(df=df):
-            df = (
-                df
-                .group_by_dynamic(datetime_col, every=f"{mins}m", label="left", closed="left", start_by=start, group_by=_group, period=f"{mins}m")
-                .agg(agg_resample)
-            )
+            grouped_df = df.group_by_dynamic(
+                datetime_col,
+                every=f"{mins}m",
+                label="left",
+                closed="left",
+                start_by=start,
+                group_by=_group,
+                period=f"{mins}m",
+            ).agg(agg_resample)
 
             if log_output:
-                groups = df.collect().group_by_dynamic(datetime_col, every=f"{mins}m", label="left", closed="left", start_by=start, group_by=_group, period=f"{mins}m")
-                self._log_group_output(groups)
+                groups = df.collect().group_by_dynamic(
+                    datetime_col,
+                    every=f"{mins}m",
+                    label="left",
+                    closed="left",
+                    start_by=start,
+                    group_by=_group,
+                    period=f"{mins}m",
+                )
+                self._log_groups(groups)
 
         else:
-            df = (
+            closed = "right" if should_ffill_groups else "left"
+            grouped_df = (
                 df
-                .group_by_dynamic(datetime_col, every=f"{mins}m", label="left", closed="left", start_by=start, group_by=_group)
+                #
+                .group_by_dynamic(
+                    datetime_col, every=f"{mins}m", label="left", closed=closed, start_by=start, group_by=_group
+                )
+                #
                 .agg(agg_resample)
             )
             if log_output:
-                groups = df.collect().group_by_dynamic(datetime_col, every=f"{mins}m", label="left", closed="left", start_by=start, group_by=_group)
-                self._log_group_output(groups)
+                groups = (
+                    df.filter(pl.col("ticker") == "BTC")
+                    .collect()
+                    .group_by_dynamic(
+                        datetime_col, every=f"{mins}m", label="left", closed=closed, start_by=start, group_by=_group
+                    )
+                )
+                self._log_groups(groups)
             if should_overwrite_datetime_odd:
                 self.logger.warning(
                     """Flag: OVERWRITE_DATETIME_GROUPBY is set to True. This means latest date has even hour (10 -> 10:59).
@@ -104,8 +128,8 @@ class PolarsResampler:
 
                     """
                 )
-                df = self._add_hour_to_datetime_if_needed(df, mins=mins)
-        return df
+                grouped_df = self._add_hour_to_datetime_if_needed(grouped_df, mins=mins)
+        return grouped_df
 
     def _resample_custom_interval(self, df: pl.DataFrame, should_include_returns: bool=True, mins: int=15, **params) -> pl.DataFrame | pl.LazyFrame:
         """Resample data given custom interval.
