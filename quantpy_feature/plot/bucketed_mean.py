@@ -37,28 +37,32 @@ def plot_bucketed_returns(
         n_buckets (int, optional): Number of buckets to create. Defaults to 20.
         n_groups (int | None, optional): Number of groups to plot. If None, plots all groups. Defaults to None.
     """
+    lst = [pl.mean(col).alias(col) for col in return_cols] + [pl.col(signal_col).first()]
     df_agg = (
         df.with_columns(
-            pl.col(signal_col).qcut(n_buckets).alias("bucket")
+            pl.col(signal_col).qcut(n_buckets, allow_duplicates=True).alias("bucket")
         )
         .group_by(["bucket", group_col])
-        .agg([pl.mean(col).alias(col) for col in return_cols])
-        .sort("bucket")
+        .agg(lst)
+        .sort(signal_col)
     )
 
     df_pd = df_agg.collect().to_pandas()
+
 
     if n_groups is not None:
         group_values = range(n_groups)
     else:
         group_values = sorted(df_pd[group_col].dropna().unique())
 
-    for g in group_values:
+    for g in sorted(group_values):
         sub = df_pd[df_pd[group_col] == g].copy()
         if sub.empty:
             continue
 
         sub = sub.sort_values("bucket")
+
+        print(df_pd)
 
         sub.plot(
             x="bucket",
@@ -69,3 +73,5 @@ def plot_bucketed_returns(
         plt.axhline(0)
         plt.tight_layout()
         plt.show()
+
+    return df_agg
