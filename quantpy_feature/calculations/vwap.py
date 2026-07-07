@@ -7,6 +7,7 @@ from quantpy_feature.decorators import cast_to_lazy
 def calc_vwap(
     df: pl.DataFrame,
     window: int,
+    datetime_col: str,
     vol_col: str = "volume_usd",
     high_col: str = "high",
     low_col: str = "low",
@@ -29,7 +30,7 @@ def calc_vwap(
     """
     df = (
         df
-        .sort(["timestamp"])
+        .sort([datetime_col])
         .with_columns(
             typical_price=(pl.col(high_col) + pl.col(low_col) + pl.col(close_col)) / 3,
         )
@@ -70,6 +71,7 @@ def calc_rolling_vwap(
     high_col: str = "high",
     low_col: str = "low",
     close_col: str = "close",
+    datetime_col: str="timestamp",
 ) -> pl.LazyFrame:
     """Calculate rolling VWAP.
     
@@ -94,6 +96,7 @@ def calc_rolling_vwap(
         vol_col=vol_col,
         close_col=close_col,
         low_col=low_col,
+        datetime_col=datetime_col,
     )
     df = calc_rolling_value(
         df=df,
