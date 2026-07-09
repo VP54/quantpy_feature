@@ -122,7 +122,7 @@ def plot_bucketed_returns(
     ]
 
     if group_col:
-        _plot_w_groups(
+        df_agg = _plot_w_groups(
             df=df,
             return_cols=return_cols,
             signal_col=signal_col,
