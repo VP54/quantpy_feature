@@ -1,6 +1,7 @@
-from ._polars import PolarsResampler
+from ._polars import PolarsResampler, PolarsResamplerV2
 
 
 __all__ = [
-    "PolarsResampler"
+    "PolarsResampler",
+    "PolarsResamplerV2"
 ]
