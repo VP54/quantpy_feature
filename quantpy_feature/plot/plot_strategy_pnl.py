@@ -2,7 +2,7 @@ import numpy as np
 import polars as pl
 import pandas as pd
 import matplotlib.pyplot as plt
-from quantpy_feature.calculations import convert_log_pnl_pandas, subtract_log_cost
+from quantpy_feature.calculations.strategy import convert_log_pnl_pandas, subtract_log_cost
 
 
 def plot_strategy_log_rets(df: pd.DataFrame, pnl_col: str = "pnl", **kw) -> pd.DataFrame:
