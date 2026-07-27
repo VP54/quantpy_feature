@@ -33,3 +33,22 @@ def rank_on_col_lazy(
         )
     )
     return df
+
+
+def rank_asc_desc(
+    df: pl.DataFrame | pl.LazyFrame,
+    col_to_rank: str,
+    over_col: str="datetime",
+) -> pl.LazyFrame:
+    """Rank data both ascending and descending and name them rank_asc/rank_desc.
+    
+    Args:
+    ----
+        df: pl.DataFrame | pl.LazyFrame,
+        col_to_rank: str,
+        over_col: str="datetime",
+    """
+
+    df = rank_on_col_lazy(df=df, col_to_rank=col_to_rank, over_col=over_col, descending=False, output_col="rank_asc")
+    df = rank_on_col_lazy(df=df, col_to_rank=col_to_rank, over_col=over_col, descending=True, output_col="rank_desc")
+    return df
