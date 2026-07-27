@@ -77,7 +77,7 @@ def plot_strategy_from_position(
     position_col: str = "position",
     cost: float = 0.2 / 100,
     **kw
-) -> None:
+) -> pd.DataFrame:
     """Compute strategy PnL from position & returns columns and plot the result.
 
     Given a DataFrame (or LazyFrame) containing asset returns and position
@@ -107,8 +107,8 @@ def plot_strategy_from_position(
 
     Returns
     -------
-    None
-        The function displays the plot via :mod:`matplotlib.pyplot`.
+    df_pandas
+        The function displays the plot via :mod:`matplotlib.pyplot` and returns final pandas df.
 
     Examples
     --------
@@ -138,3 +138,4 @@ def plot_strategy_from_position(
     df_pandas = convert_log_pnl_pandas(df_pandas=df_pandas)
 
     plot_strategy_log_rets(df=df_pandas, pnl_col="pnl", figsize=figsize, yscale=yscale)
+    return df_pandas
