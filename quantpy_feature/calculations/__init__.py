@@ -16,6 +16,7 @@ from .volatility import calc_volatility
 from .vwap import calc_vwap, calc_rolling_vwap
 from .clip import clip_pandas, clip_polars
 from .t_test import calc_crit_t_test_value, calc_rolling_t_test_values
+from .strategy import convert_log_pnl_pandas, subtract_log_cost
 
 
 __all__ = [
@@ -41,5 +42,7 @@ __all__ = [
     "clip_pandas",
     "calc_crit_t_test_value",
     "calc_rolling_t_test_values",
-    "calc_rolling_ewm_value"
+    "calc_rolling_ewm_value",
+    "convert_log_pnl_pandas",
+    "subtract_log_cost"
 ]
