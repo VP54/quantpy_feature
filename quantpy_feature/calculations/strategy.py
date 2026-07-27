@@ -1,141 +1,129 @@
+import pandas as pd
 import numpy as np
 import polars as pl
-import pandas as pd
-import matplotlib.pyplot as plt
-from quantpy_feature.calculations.strategy import convert_log_pnl_pandas, subtract_log_cost
 
 
-def plot_strategy_log_rets(df: pd.DataFrame, pnl_col: str = "pnl", **kw) -> pd.DataFrame:
-    """Plot cumulative PnL from pre-computed strategy log returns.
-
-    Takes a DataFrame containing pre-computed logarithmic strategy returns and
-    plots the resulting cumulative PnL curve. The function computes a plain
-    Sharpe ratio from the simple (arithmetic) returns and displays it along with
-    the trade count in the plot title.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        DataFrame with at least the columns ``'datetime'``, ``'pnl'``, and
-        ``'strategy_log_returns'``.
-    pnl_col : str, default ``"pnl"``
-        Name of the column in *df* that holds the cumulative PnL values to plot.
-    **kw
-        Additional keyword arguments forwarded to :func:`matplotlib.pyplot.subplots`
-        and axis configuration:
-
-        - ``figsize`` : tuple, default ``(20, 10)``
-            Figure dimensions ``(width, height)`` in inches.
-        - ``yscale`` : str, default ``"linear"``
-            Scale of the y-axis (e.g. ``"linear"``, ``"log"``).
-
-    Returns
-    -------
-    pd.DataFrame
-        The input *df* is returned unchanged (legacy interface support).
-
-    Notes
-    -----
-    The displayed Sharpe ratio is a **plain** (non-annualised, non-risk-free)
-    ratio computed as:
-
-    .. math::
-
-        \\text{Sharpe} = \\frac{\\mu_{\\text{simple}}}{\\sigma_{\\text{simple}}}
-        \\times \\sqrt{365}
-
-    where :math:`\\mu_{\\text{simple}}` and :math:`\\sigma_{\\text{simple}}` are
-    the mean and standard deviation of the simple returns
-    :math:`e^{\\text{strategy\\_log\\_returns}} - 1`.
-
-    Examples
-    --------
-    >>> import pandas as pd
-    >>> df = pd.DataFrame({
-    ...     "datetime": pd.date_range("2024-01-01", periods=5, freq="D"),
-    ...     "pnl": [0.0, 0.01, 0.03, 0.02, 0.05],
-    ...     "strategy_log_returns": [0.0, 0.01, 0.02, -0.01, 0.03],
-    ... })
-    >>> plot_strategy_log_rets(df)  # doctest: +SKIP
-    """
-
-    figsize = kw.get("figsize", (20, 10))
-    yscale = kw.get("yscale", "linear")
-    simple_returns = np.exp(df["strategy_log_returns"]) - 1
-    sharpe_plain = simple_returns.mean() / simple_returns.std() * np.sqrt(365)
-
-    plt.subplots(figsize=figsize)
-    plt.grid()
-    plt.yscale(yscale)
-    plt.plot(df['datetime'], df['pnl'])
-    plt.title(f"Sharpe: {sharpe_plain}, Number of trades: {len(df)}")
-
-
-def plot_strategy_from_position(
+def subtract_log_cost(
     df: pl.DataFrame | pl.LazyFrame,
     returns_col: str,
-    position_col: str = "position",
     cost: float = 0.2 / 100,
-    **kw
-) -> None:
-    """Compute strategy PnL from position & returns columns and plot the result.
+    position_col: str = "position",
+) -> pl.DataFrame | pl.LazyFrame:
+    """Subtract logarithmic cost.
 
-    Given a DataFrame (or LazyFrame) containing asset returns and position
-    signals, this function subtracts transaction costs from the log returns,
-    aggregates the resulting log returns by datetime (averaging across assets),
-    converts them to cumulative PnL via
-    :func:`~quantpy_feature.calculations.convert_log_pnl_pandas`, and finally
-    delegates the plotting to :func:`plot_strategy_log_rets`.
-
-    Parameters
-    ----------
-    df : pl.DataFrame | pl.LazyFrame
-        Input data with at least the columns *returns_col*, *position_col*,
-        and ``'datetime'``.
-    returns_col : str
-        Name of the column containing the logarithmic asset returns.
-    position_col : str, default ``"position"``
-        Name of the column containing the position signal (e.g. -1, 0, 1).
-    cost : float, default ``0.002`` (0.2 %)
-        One-way transaction cost expressed as a fraction of notional.
-    **kw
-        Additional keyword arguments forwarded to
-        :func:`plot_strategy_log_rets`:
-
-        - ``figsize`` : tuple, default ``(20, 10)``
-        - ``yscale`` : str, default ``"linear"``
-
-    Returns
+    Example:
     -------
-    None
-        The function displays the plot via :mod:`matplotlib.pyplot`.
+        df = subtract_log_cost(df=df, returns_col='fut_log_returns', cost=0.2/100, position_col="position")
 
-    Examples
-    --------
-    >>> import polars as pl
-    >>> df = pl.DataFrame({
-    ...     "datetime": ["2024-01-01", "2024-01-02"],
-    ...     "returns": [0.01, -0.005],
-    ...     "position": [1, 0],
-    ... })
-    >>> plot_strategy_from_position(df, returns_col="returns")  # doctest: +SKIP
+    Args:
+        df (pl.LazyFrame | pl.DataFrame) - OHLCV dataframe with logarithmic returns and positions
+        returns_col (str) - column that holds future logarithmic returns
+        cost (float) - slippage (Default: 0.2 %)
+        position_col (str) - holds position value, used to multiply returns. (position)
 
-    See Also
-    --------
-    plot_strategy_log_rets : Underlying plotting routine.
+    Returns:
+        pl.DataFrame | pl.LazyFrame
     """
-    figsize = kw.get("figsize", (20, 10))
-    yscale = kw.get("yscale", "linear")
-    df = subtract_log_cost(
-        df=df, returns_col=returns_col, cost=cost, position_col=position_col
-    )
-    df_pandas = df.collect().to_pandas()
-    df_pandas = df_pandas.groupby("datetime", as_index=False).agg(
-        {
-            "strategy_log_returns": "mean",
-        }
-    )
-    df_pandas = convert_log_pnl_pandas(df_pandas=df_pandas)
 
-    plot_strategy_log_rets(df=df_pandas, pnl_col="pnl", figsize=figsize, yscale=yscale)
-    
+    df = df.with_columns(
+        strategy_log_returns=(
+            pl.col(returns_col) * pl.col(position_col)
+            + pl.when(pl.col(position_col).abs() == 1)
+            .then(np.log(1 - cost))
+            .otherwise(0)
+        )
+    )
+
+    return df
+
+
+def convert_log_pnl_pandas(df_pandas: pd.DataFrame) -> pd.DataFrame:
+    """Convert logarithmic strategy returns to raw PnL.
+
+    Example:
+    --------
+        df = subtract_log_cost(df=df, returns_col='fut_log_returns', cost=0.2/100, position_col="position")
+        df_pandas = df.to_pandas()
+        df_pandas = (
+            df_pandas
+            .groupby("datetime", as_index=False)
+            .agg({
+                "strategy_log_returns": "mean",
+            })
+        )
+        df_pandas = convert_log_pnl_pandas(df_pandas=df_pandas)
+
+    Args:
+        df_pandas (pd.DataFrame) - dataframe with column 'strategy_log_returns'
+
+    Returns:
+        pd.DataFrame
+    """
+
+    equity = np.exp(df_pandas["strategy_log_returns"].cumsum())
+    df_pandas["pnl"] = equity
+    return df_pandas
+
+
+def calc_strategy_log_returns_w_cost(  # Dupllicate since its already used elsewhere
+    df: pl.DataFrame | pl.LazyFrame,
+    returns_col: str,
+    cost: float = 0.2 / 100,
+    position_col: str = "position",
+) -> pl.DataFrame | pl.LazyFrame:
+    """Subtract logarithmic cost.
+
+    Example:
+    -------
+        df = subtract_log_cost(df=df, returns_col='fut_log_returns', cost=0.2/100, position_col="position")
+
+    Args:
+        df (pl.LazyFrame | pl.DataFrame) - OHLCV dataframe with logarithmic returns and positions
+        returns_col (str) - column that holds future logarithmic returns
+        cost (float) - slippage (Default: 0.2 %)
+        position_col (str) - holds position value, used to multiply returns. (position)
+
+    Returns:
+        pl.DataFrame | pl.LazyFrame
+    """
+
+    df = df.with_columns(
+        strategy_log_returns=(
+            pl.col(returns_col) * pl.col(position_col)
+            + pl.when(pl.col(position_col).abs() == 1)
+            .then(np.log(1 - cost))
+            .otherwise(0)
+        )
+    )
+
+    return df
+
+
+def calc_pnl_from_log_strategy_returns(
+    df_pandas: pd.DataFrame,
+) -> pd.DataFrame:  # Dupllicate since its already used elsewhere
+    """Convert logarithmic strategy returns to raw PnL.
+
+    Example:
+    --------
+        df = subtract_log_cost(df=df, returns_col='fut_log_returns', cost=0.2/100, position_col="position")
+        df_pandas = df.to_pandas()
+        df_pandas = (
+            df_pandas
+            .groupby("datetime", as_index=False)
+            .agg({
+                "strategy_log_returns": "mean",
+            })
+        )
+        df_pandas = convert_log_pnl_pandas(df_pandas=df_pandas)
+
+    Args:
+        df_pandas (pd.DataFrame) - dataframe with column 'strategy_log_returns'
+
+    Returns:
+        pd.DataFrame
+    """
+
+    equity = np.exp(df_pandas["strategy_log_returns"].cumsum())
+    df_pandas["pnl"] = equity
+    return df_pandas
