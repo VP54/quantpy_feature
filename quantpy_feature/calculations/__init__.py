@@ -8,7 +8,7 @@ from .log_transform import log_transform
 from .get_position_by_cutoff import get_positions_by_metric_cutoff_lazy
 from .min_max_normalizer import min_max_scaler
 from .num_intervals_within_extrema import within_extrema_periods_agg_lazy
-from .rank import rank_on_col_lazy
+from .rank import rank_on_col_lazy, rank_asc_desc
 from .scale_mkt_cap import calc_mkt_cap
 from .shift_col import shift_columns_lazy
 from .z_score_normalizer import z_score_scaler
@@ -44,5 +44,6 @@ __all__ = [
     "calc_rolling_t_test_values",
     "calc_rolling_ewm_value",
     "convert_log_pnl_pandas",
-    "subtract_log_cost"
+    "subtract_log_cost",
+    "rank_asc_desc"
 ]
