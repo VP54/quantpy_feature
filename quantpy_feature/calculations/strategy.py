@@ -44,6 +44,13 @@ def convert_log_pnl_pandas(df_pandas: pd.DataFrame) -> pd.DataFrame:
     --------
         df = subtract_log_cost(df=df, returns_col='fut_log_returns', cost=0.2/100, position_col="position")
         df_pandas = df.to_pandas()
+        df_pandas = (
+            df_pandas
+            .groupby("datetime", as_index=False)
+            .agg({
+                "strategy_log_returns": "mean",
+            })
+        )
         df_pandas = convert_log_pnl_pandas(df_pandas=df_pandas)
 
     Args:
