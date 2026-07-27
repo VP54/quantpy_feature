@@ -1,6 +1,6 @@
 from .quantiles import calc_quantiles_per_group_lazy, calc_quantiles_lazy
 from .rolling_returns import calc_past_rolling_rets_lazy
-from .rolling_value import calc_rolling_value
+from .rolling_value import calc_rolling_value, calc_rolling_ewm_value
 from .volume_usd import calc_volume_in_usd
 from .convert_exp_returns_to_short import from_exp_to_short
 from .exp_transform import exp_transform_lazy
@@ -40,6 +40,6 @@ __all__ = [
     "clip_polars",
     "clip_pandas",
     "calc_crit_t_test_value",
-    "calc_rolling_t_test_values"
-
+    "calc_rolling_t_test_values",
+    "calc_rolling_ewm_value"
 ]
