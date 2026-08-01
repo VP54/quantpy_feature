@@ -1,8 +1,9 @@
 import pandas as pd
 import numpy as np
 import polars as pl
+from quantpy_feature.decorators import cast_to_lazy
 
-
+@cast_to_lazy
 def subtract_log_cost(
     df: pl.DataFrame | pl.LazyFrame,
     returns_col: str,
@@ -26,12 +27,7 @@ def subtract_log_cost(
     """
 
     df = df.with_columns(
-        strategy_log_returns=(
-            pl.col(returns_col) * pl.col(position_col)
-            + pl.when(pl.col(position_col).abs() == 1)
-            .then(np.log(1 - cost))
-            .otherwise(0)
-        )
+        strategy_log_returns=pl.col(returns_col) * pl.col(position_col) + pl.col(position_col).abs() * np.log(1 - cost)
     )
 
     return df
