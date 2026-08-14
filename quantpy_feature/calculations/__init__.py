@@ -18,6 +18,7 @@ from .clip import clip_pandas, clip_polars
 from .t_test import calc_crit_t_test_value, calc_rolling_t_test_values
 from .strategy import convert_log_pnl_pandas, subtract_log_cost
 from .trend_efficiancy import calc_trend_efficiency
+from .sign_ratio import calc_sign_ratio
 
 
 __all__ = [
@@ -47,5 +48,6 @@ __all__ = [
     "convert_log_pnl_pandas",
     "subtract_log_cost",
     "rank_asc_desc",
-    "calc_trend_efficiency"
+    "calc_trend_efficiency",
+    "calc_sign_ratio"
 ]
