@@ -21,7 +21,6 @@ dependencies = [
     "scipy>=1.17.1",
 ]
 
-s
 [ruff.ruff]
 exclude = [
     ".bzr",
