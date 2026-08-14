@@ -34,10 +34,10 @@ def calc_trend_efficiency(
         LazyFrame with the trend efficiency feature.
     """
 
-    if col == "log_returns":
+    if "log_returns" in col:
         nominator = pl.col(col).rolling_sum(window).abs().over(over_col)
 
-    elif col == "pct_returns":
+    elif "returns" in col:
         nominator = (1 + pl.col(col)).rolling_prod(window).sub(1).abs().over(over_col)
 
     else:
