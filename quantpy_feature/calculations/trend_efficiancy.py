@@ -50,10 +50,12 @@ def calc_trend_efficiency(
         pl.col(col).abs().rolling_sum(window).clip(lower_bound=1e-12).over(over_col)
     )
 
-    return (
+    df = (
         df.with_columns(nominator=nominator, denominator=denominator,)
         .with_columns(
-            pl.col("nominator") / pl.col("denominator")).alias(f"trend_efficiency_{window}"
+            (pl.col("nominator") / pl.col("denominator")).alias(f"trend_efficiency_{window}")
         )
         .drop("nominator", "denominator")
     )
+
+    return df

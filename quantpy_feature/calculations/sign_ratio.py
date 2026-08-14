@@ -38,32 +38,15 @@ def calc_sign_ratio(
             "Expected a column containing 'log_returns' or 'returns'."
         )
 
-    up_days = (
-        (pl.col(col) > 0)
-        .cast(pl.Float64)
-        .rolling_sum(window)
-        .over(over_col)
-    )
+    up_days = (pl.col(col) > 0).cast(pl.Float64).rolling_sum(window).over(over_col)
 
-    down_days = (
-        (pl.col(col) < 0)
-        .cast(pl.Float64)
-        .rolling_sum(window)
-        .over(over_col)
-    )
+    down_days = (pl.col(col) < 0).cast(pl.Float64).rolling_sum(window).over(over_col)
 
     denominator = (up_days + down_days).clip(lower_bound=1e-12)
 
     return (
-        df.with_columns(
-            up_days=up_days,
-            down_days=down_days,
-        )
-        .with_columns(
-            (
-                pl.col("up_days")
-                / (pl.col("up_days") + pl.col("down_days")).clip(lower_bound=1e-12)
-            ).alias(f"sign_ratio_{window}")
-        )
+        df
+        .with_columns(up_days=up_days, down_days=down_days)
+        .with_columns(pl.col("up_days")/ (denominator).clip(lower_bound=1e-12).alias(f"sign_ratio_{window}"))
         .drop("up_days", "down_days")
     )
