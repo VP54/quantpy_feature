@@ -17,6 +17,7 @@ from .vwap import calc_vwap, calc_rolling_vwap
 from .clip import clip_pandas, clip_polars
 from .t_test import calc_crit_t_test_value, calc_rolling_t_test_values
 from .strategy import convert_log_pnl_pandas, subtract_log_cost
+from .trend_efficiancy import calc_trend_efficiency
 
 
 __all__ = [
@@ -45,5 +46,6 @@ __all__ = [
     "calc_rolling_ewm_value",
     "convert_log_pnl_pandas",
     "subtract_log_cost",
-    "rank_asc_desc"
+    "rank_asc_desc",
+    "calc_trend_efficiency"
 ]
