@@ -47,6 +47,8 @@ def calc_sign_ratio(
     return (
         df
         .with_columns(up_days=up_days, down_days=down_days)
-        .with_columns(pl.col("up_days")/ (denominator).clip(lower_bound=1e-12).alias(f"sign_ratio_{window}"))
+        .with_columns(
+                (pl.col("up_days") / denominator).clip(lower_bound=1e-12).alias(f"sign_ratio_{window}")
+        )
         .drop("up_days", "down_days")
     )
