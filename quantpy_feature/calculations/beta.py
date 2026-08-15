@@ -90,14 +90,9 @@ def calc_rolling_beta_asymmetry(
 ) -> pl.LazyFrame:
     """Calculate rolling upside/downside beta asymmetry.
 
-    Formula:
-        beta_up = Cov(asset, market | market > 0) / Var(market | market > 0)
-        beta_down = Cov(asset, market | market < 0) / Var(market | market < 0)
-
-        beta_asymmetry = beta_up - beta_down
-
-    Positive values indicate higher beta during market up moves.
-    Negative values indicate higher beta during market down moves.
+    beta_asymmetry is defined as beta_up - beta_down, where beta_up
+    and beta_down are estimated from positive and negative market
+    returns, respectively.
 
     Args:
         df: Input DataFrame or LazyFrame.
@@ -111,85 +106,62 @@ def calc_rolling_beta_asymmetry(
         LazyFrame with the rolling beta asymmetry feature.
     """
 
-    market_tickers = (
-        [market_tickers] if isinstance(market_tickers, str) else market_tickers
-    )
+    if isinstance(market_tickers, str):
+        market_tickers = [market_tickers]
 
-    market_df = (
+    market = (
         df.filter(pl.col(over_col).is_in(market_tickers))
         .group_by(datetime_col)
-        .agg(pl.col(col).mean().alias("market_returns"))
+        .agg(pl.col(col).mean().alias("market"))
     )
 
     df = (
-        df
-        .join(market_df, on=datetime_col, how="left")
-        .with_columns(
-            asset_market=pl.col(col) * pl.col("market_returns"),
-            market_squared=pl.col("market_returns").pow(2),
-        )
+        df.join(market, on=datetime_col, how="left")
+        .sort([over_col, datetime_col])
     )
 
-    for condition, suffix in [
-        (pl.col("market_returns") > 0, "up"),
-        (pl.col("market_returns") < 0, "down"),
+    stats = []
+    for suffix, condition in [
+        ("up", pl.col("market") > 0),
+        ("down", pl.col("market") < 0),
     ]:
-        df = df.with_columns(
-            pl.when(condition).then(pl.col("asset_market")).otherwise(None).alias(f"asset_market_{suffix}"),
-            pl.when(condition).then(pl.col(col)).otherwise(None).alias(f"asset_{suffix}"),
-            pl.when(condition).then(pl.col("market_returns")).otherwise(None).alias(f"market_{suffix}"),
-            pl.when(condition).then(pl.col("market_squared")).otherwise(None).alias(f"market_squared_{suffix}"),
-        )
-
-        for value_col in [
-            f"asset_market_{suffix}",
-            f"asset_{suffix}",
-            f"market_{suffix}",
-            f"market_squared_{suffix}",
-        ]:
-            df = calc_rolling_value(
-                df=df,
-                col_name=value_col,
-                window=window,
-                over_col=over_col,
-                transformation="mean",
-                output_col=f"{value_col}_mean",
+        for name, expr in {
+            "xy": pl.col(col) * pl.col("market"),
+            "x": pl.col(col),
+            "y": pl.col("market"),
+            "y2": pl.col("market").pow(2),
+        }.items():
+            stats.append(
+                pl.when(condition)
+                .then(expr)
+                .otherwise(None)
+                .rolling_mean(window, min_samples=1)
+                .over(over_col)
+                .alias(f"{name}_{suffix}")
             )
 
+    df = df.with_columns(stats)
+
     beta_up = (
-        (pl.col("asset_market_up_mean") - pl.col("asset_up_mean") * pl.col("market_up_mean"))
-        / (pl.col("market_squared_up_mean") - pl.col("market_up_mean").pow(2)).clip(lower_bound=1e-12)
+        (pl.col("xy_up") - pl.col("x_up") * pl.col("y_up"))
+        / (pl.col("y2_up") - pl.col("y_up").pow(2)).clip(lower_bound=1e-12)
     )
 
     beta_down = (
-        (pl.col("asset_market_down_mean") - pl.col("asset_down_mean") * pl.col("market_down_mean"))
-        / (pl.col("market_squared_down_mean") - pl.col("market_down_mean").pow(2)).clip(lower_bound=1e-12)
+        (pl.col("xy_down") - pl.col("x_down") * pl.col("y_down"))
+        / (pl.col("y2_down") - pl.col("y_down").pow(2)).clip(lower_bound=1e-12)
     )
 
     return (
-        df
-        .with_columns(
-            beta_asymmetry=(beta_up - beta_down).alias(f"beta_asymmetry_{window}")
+        df.with_columns(
+            (beta_up - beta_down).alias(f"beta_asymmetry_{window}")
         )
         .drop(
-            "market_returns",
-            "asset_market",
-            "market_squared",
-            "asset_market_up",
-            "asset_up",
-            "market_up",
-            "market_squared_up",
-            "asset_market_down",
-            "asset_down",
-            "market_down",
-            "market_squared_down",
-            "asset_market_up_mean",
-            "asset_up_mean",
-            "market_up_mean",
-            "market_squared_up_mean",
-            "asset_market_down_mean",
-            "asset_down_mean",
-            "market_down_mean",
-            "market_squared_down_mean",
+            "market",
+            *[
+                f"{name}_{suffix}"
+                for suffix in ("up", "down")
+                for name in ("xy", "x", "y", "y2")
+            ],
         )
     )
