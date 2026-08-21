@@ -138,7 +138,7 @@ def plot_strategy_from_position(
         position_col=position_col,
     )
 
-    df_pandas = df.collect().to_pandas()
+    df_pandas = df.filter(pl.col(position_col) != 0).collect().to_pandas()
     df_pandas = _aggregate_strategy_returns(df_pandas)
     df_pandas = convert_log_pnl_pandas(df_pandas=df_pandas)
 
