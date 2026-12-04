@@ -22,56 +22,44 @@ def calc_quantiles_lazy(
     )
     return df
 
-def map_quantiles_to_column(
-    df: pl.DataFrame,
-    value_col: str,
-    quantile_cols: list[str],
-    new_col: str,
-) -> pl.DataFrame:
-    """
-    Maps each value in `value_col` to a quantile index based on quantile columns.
-    Example quantile columns: ["quantile_0", "quantile_1", "quantile_2", "quantile_3", ...]
-    """
-
-    # Build a chain of pl.when().then().otherwise() expressions
-    expr = None
-    for i in range(len(quantile_cols) - 1):
-        lower = pl.col(quantile_cols[i])
-        upper = pl.col(quantile_cols[i + 1])
-        condition = (pl.col(value_col) >= lower) & (pl.col(value_col) < upper)
-        if expr is None:
-            expr = pl.when(condition).then(pl.lit(i))
-        else:
-            expr = expr.when(condition).then(pl.lit(i))
-
-    # Handle values >= last quantile (or < first)
-    expr = expr.otherwise(pl.lit(len(quantile_cols) - 1))
-
-    return df.with_columns(expr.alias(new_col))
-
 
 @cast_to_lazy
 def calc_quantiles_per_group_lazy(
-        df: pl.LazyFrame | pl.DataFrame,
-        col_name: str,
-        group_col: str = "timestamp",
-        n_bins: int = 10,
-        should_map: bool = True,
+    df: pl.LazyFrame | pl.DataFrame,
+    col_name: str,
+    group_col: str = "datetime",
+    n_bins: int = 10,
 ) -> pl.LazyFrame:
-    """Calculate quantile per group."""
-    QUANTILES = [i / n_bins for i in range(n_bins)]
-    quantiles = (
-        df
-        .group_by(group_col)
-        .agg(
-            pl.col(col_name).quantile(q).alias(str(int(q * 10))) for q in QUANTILES
+    """Calculate quantiles for a column in a DataFrame, grouped by another column.
+    
+    Args:
+        df (pl.LazyFrame | pl.DataFrame): Input DataFrame.
+        col_name (str): Name of the column to calculate quantiles for.
+        group_col (str, optional): Name of the column to group by. Defaults to "datetime".
+        n_bins (int, optional): Number of quantile bins. Defaults to 10.
+        
+    Returns:    
+        pl.LazyFrame: DataFrame with an additional column containing quantile ranks.
+    """
+
+    value = pl.col(col_name).fill_nan(None)
+
+    rank = value.rank(method="average").over(group_col)
+    group_size = value.count().over(group_col)
+
+    return df.with_columns(
+        pl.when(value.is_null())
+        .then(None)
+        .when(group_size <= 1)
+        .then(1)
+        .otherwise(
+            (
+                ((rank - 1) / (group_size - 1) * n_bins)
+                .floor()
+                .clip(0, n_bins - 1)
+                + 1
+            )
         )
+        .cast(pl.Int8)
+        .alias(f"{col_name}_quantile")
     )
-    df = df.join(quantiles, on=group_col)
-    if should_map:
-        df = map_quantiles_to_column(df=df, value_col=col_name, new_col=f"{col_name}_quantile", quantile_cols=[str(i) for i in range(n_bins)], )
-        COLS_TO_DROP = [f"{i}" for i in range(n_bins)]
-        df = df.drop(COLS_TO_DROP)
-    return df
-
-
